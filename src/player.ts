@@ -71,6 +71,8 @@ export function createPlayer(keeper: boolean, face: 1 | -1) {
   add(root, new THREE.CylinderGeometry(0.19, 0.2, 0.2, 20), m.shorts, 0, 0.01).scale.z = 0.7;
   add(root, new THREE.CylinderGeometry(0.06, 0.07, 0.1, 12), m.skin, 0, 0.72);
 
+  for (const x of [-1, 1]) add(root, ball(0.1), m.jersey, x * 0.19, 0.56).scale.set(1, 0.9, 0.8);
+
   // Głowa z włosami, oczami, nosem i uszami
   const head = add(root, ball(0.135), m.skin, 0, 0.87);
   head.scale.y = 1.12;
@@ -86,17 +88,21 @@ export function createPlayer(keeper: boolean, face: 1 | -1) {
     group.position.set(s * (keeper ? 0.31 : 0.28), 0.56, 0);
     add(group, ball(0.085), m.jersey);
     add(group, capsule(0.064, 0.22), m.jersey, 0, -0.16);
-    add(group, capsule(0.05, 0.24), keeper ? m.jersey : m.skin, 0, -0.45);
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.28;
+    elbow.rotation.x = -0.25 * face;
+    group.add(elbow);
+    add(elbow, capsule(0.05, 0.24), keeper ? m.jersey : m.skin, 0, -0.17);
 
     const glove = new THREE.Group();
-    glove.position.set(0, keeper ? -0.69 : -0.63, 0);
+    glove.position.set(0, keeper ? -0.41 : -0.35, 0);
     const k = keeper ? 1.3 : 0.85;
     add(glove, ball(0.085 * k), m.gloves).scale.set(1, 1.3, 0.65);
     add(glove, capsule(0.028 * k, 0.06 * k), m.gloves, -s * 0.08 * k, 0.01).rotation.z = -s * 0.6;
     add(glove, new THREE.CylinderGeometry(0.058, 0.058, 0.055, 14), m.dark, 0, 0.1 * k);
-    group.add(glove);
+    elbow.add(glove);
     root.add(group);
-    return { group, glove };
+    return { group, glove, elbow };
   };
 
   const leg = (s: -1 | 1) => {
@@ -104,12 +110,16 @@ export function createPlayer(keeper: boolean, face: 1 | -1) {
     group.position.set(s * 0.12, -0.1, 0);
     const foot = keeper ? -0.82 : -0.78;
     add(group, capsule(0.092, 0.18), m.shorts, 0, -0.13);
-    add(group, capsule(0.066, 0.14), m.skin, 0, -0.34);
-    add(group, capsule(0.064, 0.26), m.socks, 0, -0.57);
+    const knee = new THREE.Group();
+    knee.position.y = -0.28;
+    group.add(knee);
+    add(knee, capsule(0.066, 0.14), m.skin, 0, -0.06);
+    add(knee, capsule(0.064, 0.26), m.socks, 0, -0.29);
     // But: zaokrąglona cholewka, biała podeszwa i pasek
-    add(group, capsule(0.064, 0.13), m.shoes, 0, foot, 0.05 * face).rotation.x = Math.PI / 2;
-    add(group, new THREE.BoxGeometry(0.125, 0.025, 0.26), m.sole, 0, foot - 0.055, 0.05 * face);
-    add(group, new THREE.BoxGeometry(0.135, 0.022, 0.05), m.sole, 0, foot + 0.012, 0.06 * face);
+    add(knee, capsule(0.064, 0.13), m.shoes, 0, (foot + 0.28), 0.05 * face).rotation.x = Math.PI / 2;
+    add(knee, new THREE.BoxGeometry(0.125, 0.025, 0.26), m.sole, 0, (foot + 0.28) - 0.055, 0.05 * face);
+    add(knee, new THREE.BoxGeometry(0.135, 0.022, 0.05), m.sole, 0, (foot + 0.28) + 0.012, 0.06 * face);
+    group.userData.knee = knee;
     root.add(group);
     return group;
   };
@@ -119,6 +129,6 @@ export function createPlayer(keeper: boolean, face: 1 | -1) {
   return {
     root, m,
     leftArm: left.group, rightArm: right.group, gloveL: left.glove, gloveR: right.glove,
-    leftLeg: leg(-1), rightLeg: leg(1),
+    leftLeg: leg(-1), rightLeg: leg(1), leftElbow: left.elbow, rightElbow: right.elbow,
   };
 }
