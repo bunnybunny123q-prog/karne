@@ -32,6 +32,7 @@ interface CrowdData {
   x: Float32Array;
   z: Float32Array;
 }
+import { createPlayer, loadLook, DEFAULT_LOOK } from './player.js';
 
 export class StadiumScene {
   private container: HTMLElement;
@@ -63,22 +64,17 @@ export class StadiumScene {
 
   // Articulated Goalkeeper
   private keeperGroup = new THREE.Group();
-  private kTorso!: THREE.Mesh;
-  private kChestBand!: THREE.Mesh;
-  private kHead!: THREE.Mesh;
-  private kShorts!: THREE.Mesh;
+  private keeper!: ReturnType<typeof createPlayer>;
+  private shooter!: ReturnType<typeof createPlayer>;
   private kLeftArm!: THREE.Group;
   private kRightArm!: THREE.Group;
   private kLeftLeg!: THREE.Group;
   private kRightLeg!: THREE.Group;
-  private kGloveL!: THREE.Mesh;
-  private kGloveR!: THREE.Mesh;
+  private kGloveL!: THREE.Object3D;
+  private kGloveR!: THREE.Object3D;
 
   // Articulated Shooter
   private shooterGroup = new THREE.Group();
-  private sBodyMat!: THREE.MeshStandardMaterial;
-  private sShortsMat!: THREE.MeshStandardMaterial;
-  private sSockMat!: THREE.MeshStandardMaterial;
   private sRightLeg!: THREE.Group;
   private sLeftLeg!: THREE.Group;
   private sRightArm!: THREE.Group;
@@ -100,9 +96,6 @@ export class StadiumScene {
   private viewMode: 'shooter' | 'keeper' | 'replay' | 'menu' = 'menu';
 
   // Keep reference to keeper team materials for live swap
-  private kJerseyMat!: THREE.MeshStandardMaterial;
-  private kShortsMat!: THREE.MeshStandardMaterial;
-  private kGloveMat!: THREE.MeshStandardMaterial;
 
   constructor(container: HTMLElement, initialQuality: QualityLevel = 'high') {
     this.container = container;
@@ -348,14 +341,22 @@ export class StadiumScene {
     this.updateResponsiveCameraTarget();
   }
 
-  public setTeams(shooterTeam: TeamDef, keeperTeam: TeamDef): void {
-    this.sBodyMat.color.set(shooterTeam.primary);
-    this.sShortsMat.color.set(shooterTeam.secondary);
-    this.sSockMat.color.set(shooterTeam.accent);
+  public setTeams(shooterTeam: TeamDef, keeperTeam: TeamDef, shooterIsMe = true): void {
+    const s = this.shooter.m, k = this.keeper.m;
+    s.jersey.color.set(shooterTeam.primary);
+    s.shorts.color.set(shooterTeam.secondary);
+    s.socks.color.set(shooterTeam.accent);
+    k.jersey.color.set(keeperTeam.keeperPrimary);
+    k.shorts.color.set(keeperTeam.keeperSecondary);
+    k.socks.color.set(keeperTeam.keeperPrimary);
 
-    this.kJerseyMat.color.set(keeperTeam.keeperPrimary);
-    this.kShortsMat.color.set(keeperTeam.keeperSecondary);
-    this.kGloveMat.color.set('#f8fafc');
+    // Mój wybór butów i rękawic trafia na tego zawodnika, którym teraz gram
+    const mine = loadLook();
+    for (const [m, isMe] of [[s, shooterIsMe], [k, !shooterIsMe]] as const) {
+      const look = isMe ? mine : DEFAULT_LOOK;
+      m.shoes.color.set(look.shoes);
+      m.gloves.color.set(look.gloves);
+    }
   }
 
   public triggerCrowdExcitement(amount = 1.0): void {
@@ -1104,155 +1105,22 @@ export class StadiumScene {
   }
 
   private buildGoalkeeper(): void {
-    const skinMat = new THREE.MeshStandardMaterial({ color: '#f1c29b', roughness: 0.7 });
-    this.kJerseyMat = new THREE.MeshStandardMaterial({ color: '#a3e635', roughness: 0.65 });
-    this.kShortsMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.7 });
-    this.kGloveMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.45 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: '#27272a', roughness: 0.8 });
-    const bootMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.5 });
-
-    // Torso centered slightly above hips (0,0,0 in keeperGroup = hips)
-    this.kTorso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.66, 0.28), this.kJerseyMat);
-    this.kTorso.position.set(0, 0.34, 0);
-    this.kTorso.castShadow = true;
-    this.keeperGroup.add(this.kTorso);
-
-    this.kChestBand = new THREE.Mesh(
-      new THREE.BoxGeometry(0.51, 0.14, 0.29),
-      new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.6 })
-    );
-    this.kChestBand.position.set(0, 0.42, 0);
-    this.keeperGroup.add(this.kChestBand);
-
-    this.kShorts = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.27), this.kShortsMat);
-    this.kShorts.position.set(0, -0.02, 0);
-    this.keeperGroup.add(this.kShorts);
-
-    // Head
-    this.kHead = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), skinMat);
-    this.kHead.position.set(0, 0.84, 0);
-    this.kHead.castShadow = true;
-    this.keeperGroup.add(this.kHead);
-
-    const hair = new THREE.Mesh(
-      new THREE.SphereGeometry(0.165, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      hairMat
-    );
-    hair.position.set(0, 0.86, -0.01);
-    this.keeperGroup.add(hair);
-
-    // Arms with oversized bright goalie gloves
-    const makeArm = (side: -1 | 1): { group: THREE.Group; glove: THREE.Mesh } => {
-      const grp = new THREE.Group();
-      grp.position.set(side * 0.31, 0.56, 0);
-
-      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.06, 0.64, 10), this.kJerseyMat);
-      upper.position.set(0, -0.32, 0);
-      upper.castShadow = true;
-      grp.add(upper);
-
-      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), this.kGloveMat);
-      glove.scale.set(1.15, 1.35, 0.72);
-      glove.position.set(0, -0.7, 0.04);
-      grp.add(glove);
-
-      return { group: grp, glove };
-    };
-
-    const leftArmObj = makeArm(-1);
-    const rightArmObj = makeArm(1);
-    this.kLeftArm = leftArmObj.group;
-    this.kRightArm = rightArmObj.group;
-    this.kGloveL = leftArmObj.glove;
-    this.kGloveR = rightArmObj.glove;
-    this.keeperGroup.add(this.kLeftArm, this.kRightArm);
-
-    // Legs
-    const makeLeg = (side: -1 | 1): THREE.Group => {
-      const grp = new THREE.Group();
-      grp.position.set(side * 0.14, -0.1, 0);
-
-      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.078, 0.42, 10), this.kShortsMat);
-      thigh.position.set(0, -0.21, 0);
-      grp.add(thigh);
-
-      const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.058, 0.42, 10), this.kJerseyMat);
-      calf.position.set(0, -0.58, 0);
-      grp.add(calf);
-
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.24), bootMat);
-      boot.position.set(0, -0.82, 0.06);
-      grp.add(boot);
-
-      return grp;
-    };
-
-    this.kLeftLeg = makeLeg(-1);
-    this.kRightLeg = makeLeg(1);
-    this.keeperGroup.add(this.kLeftLeg, this.kRightLeg);
-
+    const k = (this.keeper = createPlayer(true, 1));
+    [this.kLeftArm, this.kRightArm, this.kLeftLeg, this.kRightLeg] = [k.leftArm, k.rightArm, k.leftLeg, k.rightLeg];
+    [this.kGloveL, this.kGloveR] = [k.gloveL, k.gloveR];
+    this.keeperGroup.add(k.root);
     this.keeperGroup.position.set(0, 0.96, FIELD.KEEPER_Z);
     this.scene.add(this.keeperGroup);
   }
 
   private buildShooter(): void {
-    const skinMat = new THREE.MeshStandardMaterial({ color: '#e6b893', roughness: 0.72 });
-    this.sBodyMat = new THREE.MeshStandardMaterial({
-      color: '#0ea5e9',
-      roughness: 0.65,
-      transparent: true,
-      opacity: 0.88,
-    });
-    this.sShortsMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.7 });
-    this.sSockMat = new THREE.MeshStandardMaterial({ color: '#fde047', roughness: 0.75 });
-    const bootMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.45 });
-
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.26), this.sBodyMat);
-    torso.position.set(0, 1.24, 0);
-    torso.castShadow = true;
-    this.shooterGroup.add(torso);
-
-    const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.25), this.sShortsMat);
-    shorts.position.set(0, 0.88, 0);
-    this.shooterGroup.add(shorts);
-
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 10), skinMat);
-    head.position.set(0, 1.72, 0);
-    head.castShadow = true;
-    this.shooterGroup.add(head);
-
-    const makeArm = (side: -1 | 1): THREE.Group => {
-      const grp = new THREE.Group();
-      grp.position.set(side * 0.28, 1.48, 0);
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.052, 0.56, 8), this.sBodyMat);
-      arm.position.set(0, -0.28, 0);
-      grp.add(arm);
-      return grp;
-    };
-
-    this.sLeftArm = makeArm(-1);
-    this.sRightArm = makeArm(1);
-    this.shooterGroup.add(this.sLeftArm, this.sRightArm);
-
-    const makeLeg = (side: -1 | 1): THREE.Group => {
-      const grp = new THREE.Group();
-      grp.position.set(side * 0.13, 0.82, 0);
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.06, 0.44, 8), this.sShortsMat);
-      leg.position.set(0, -0.22, 0);
-      grp.add(leg);
-      const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.36, 8), this.sSockMat);
-      sock.position.set(0, -0.58, 0);
-      grp.add(sock);
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.24), bootMat);
-      boot.position.set(0, -0.78, -0.05);
-      grp.add(boot);
-      return grp;
-    };
-
-    this.sLeftLeg = makeLeg(-1);
-    this.sRightLeg = makeLeg(1);
-    this.shooterGroup.add(this.sLeftLeg, this.sRightLeg);
-
+    const p = (this.shooter = createPlayer(false, -1));
+    [this.sLeftArm, this.sRightArm, this.sLeftLeg, this.sRightLeg] = [p.leftArm, p.rightArm, p.leftLeg, p.rightLeg];
+    // lekko przezroczysta koszulka, żeby było widać piłkę
+    p.m.jersey.transparent = true;
+    p.m.jersey.opacity = 0.9;
+    p.root.position.y = 0.92;
+    this.shooterGroup.add(p.root);
     this.shooterGroup.position.set(-0.68, 0, FIELD.PENALTY_SPOT_Z + 1.05);
     this.scene.add(this.shooterGroup);
   }

@@ -24,6 +24,7 @@ import { SoundEngine } from './audio.js';
 import { GestureInput } from './input.js';
 import { NetworkClient, type RoundResolvePayload } from './net.js';
 import { StadiumScene } from './scene.js';
+import { mountEditor } from './player.js';
 
 const NICK_KEY = 'rzuty-karne-nick';
 const TEAM_KEY = 'rzuty-karne-team';
@@ -174,6 +175,8 @@ export class PenaltyGame {
 
     this.populateTeamSelect();
     this.bindUI();
+    mountEditor(document.querySelector('#screen-menu .mode-grid')!, () =>
+      this.scene.setTeams(getTeamById(this.teamId), getTeamById(FICTIONAL_TEAMS[1].id)));
     this.updateMuteButtons();
     this.scene.setTeams(getTeamById(this.teamId), getTeamById(FICTIONAL_TEAMS[1].id));
 
@@ -497,7 +500,8 @@ export class PenaltyGame {
     // Sync 3D jersey colors for current shooter & goalkeeper
     const shooter = this.match.currentShooter;
     const keeper: PlayerSlot = shooter === 0 ? 1 : 0;
-    this.scene.setTeams(getTeamById(this.teamIds[shooter]), getTeamById(this.teamIds[keeper]));
+    this.scene.setTeams(getTeamById(this.teamIds[shooter]), getTeamById(this.teamIds[keeper]),
+      shooter === (this.mode === 'online' ? this.onlineMySlot : 0));
   }
 
   private returnToMenu(): void {
