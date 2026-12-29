@@ -1,6 +1,7 @@
 import './styles.css';
 import { PenaltyGame } from './game.js';
 import { mountMatchButton } from './match.js';
+import { mountSkinButton } from './skin.js';
 
 // Prevent accidental pinch-zoom gestures on mobile Chrome/Android
 document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
@@ -17,6 +18,7 @@ document.addEventListener(
 // Boot game
 const game = new PenaltyGame();
 mountMatchButton();
+mountSkinButton();
 window.addEventListener('beforeunload', () => game.dispose());
 
 // Register Service Worker for PWA offline modes (AI, 2P local, Training)

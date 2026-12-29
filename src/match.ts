@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FICTIONAL_TEAMS, getTeamById } from '../shared/constants.js';
+import { skinBall } from './skin.js';
 import { createPlayer, loadLook } from './player.js';
 
 const L = 30, W = 20, GW = 3.6, GH = 2.2, DURATION = 180;
@@ -141,8 +142,9 @@ function startMatch(teamId: string): void {
     scene.add(g);
     men.push({ g, p, team, i, x: 0, z: 0, vx: 0, vz: 0, face: 0, phase: 0, stun: 0, kick: 0 });
   });
-  const ballMesh = mesh(new THREE.IcosahedronGeometry(0.24, 1), new THREE.MeshStandardMaterial({ color: '#fff', flatShading: true }));
+  const ballMesh = mesh(new THREE.SphereGeometry(0.24, 24, 16), new THREE.MeshStandardMaterial({ color: '#fff'}));
   ballMesh.castShadow = true;
+  skinBall(ballMesh);
   const marker = mesh(new THREE.ConeGeometry(0.25, 0.4, 3), new THREE.MeshBasicMaterial({ color: '#38e8a0' }));
   marker.rotation.x = Math.PI;
 

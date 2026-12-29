@@ -32,6 +32,8 @@ interface CrowdData {
   x: Float32Array;
   z: Float32Array;
 }
+import { loadAthlete, loadGoal } from './models.js';
+import { skinBall } from './skin.js';
 import { createPlayer, loadLook, DEFAULT_LOOK } from './player.js';
 
 export class StadiumScene {
@@ -66,6 +68,7 @@ export class StadiumScene {
   private keeperGroup = new THREE.Group();
   private keeper!: ReturnType<typeof createPlayer>;
   private shooter!: ReturnType<typeof createPlayer>;
+  private poses: (() => void)[] = [];
   private kLeftArm!: THREE.Group;
   private kRightArm!: THREE.Group;
   private kLeftLeg!: THREE.Group;
@@ -153,7 +156,9 @@ export class StadiumScene {
     this.buildPitch();
     this.buildStadiumStands();
     this.buildFloodlights();
+    const before = this.scene.children.length;
     this.buildGoalAndNet();
+    loadGoal(this.scene, this.scene.children.slice(before)).catch(console.error);
     this.buildGoalkeeper();
     this.buildShooter();
 
@@ -165,6 +170,7 @@ export class StadiumScene {
       metalness: 0.05,
     });
     this.ball = new THREE.Mesh(ballGeo, ballMat);
+    skinBall(this.ball);
     this.ball.castShadow = true;
     this.ball.position.set(0, FIELD.BALL_RADIUS, FIELD.PENALTY_SPOT_Z);
     this.scene.add(this.ball);
@@ -597,6 +603,7 @@ export class StadiumScene {
       this.crowd.mesh.instanceMatrix.needsUpdate = true;
     }
 
+    this.poses.forEach((pose) => pose());
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -1109,6 +1116,7 @@ export class StadiumScene {
     [this.kLeftArm, this.kRightArm, this.kLeftLeg, this.kRightLeg] = [k.leftArm, k.rightArm, k.leftLeg, k.rightLeg];
     [this.kGloveL, this.kGloveR] = [k.gloveL, k.gloveR];
     this.keeperGroup.add(k.root);
+    loadAthlete('/models/ronaldo.glb', this.keeperGroup, k, 1, -0.96).then((f) => this.poses.push(f)).catch(console.error);
     this.keeperGroup.position.set(0, 0.96, FIELD.KEEPER_Z);
     this.scene.add(this.keeperGroup);
   }
@@ -1121,6 +1129,7 @@ export class StadiumScene {
     p.m.jersey.opacity = 0.9;
     p.root.position.y = 0.92;
     this.shooterGroup.add(p.root);
+    loadAthlete('/models/yamal.glb', this.shooterGroup, p, -1, 0).then((f) => this.poses.push(f)).catch(console.error);
     this.shooterGroup.position.set(-0.68, 0, FIELD.PENALTY_SPOT_Z + 1.05);
     this.scene.add(this.shooterGroup);
   }
