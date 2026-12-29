@@ -1116,7 +1116,7 @@ export class StadiumScene {
     [this.kLeftArm, this.kRightArm, this.kLeftLeg, this.kRightLeg] = [k.leftArm, k.rightArm, k.leftLeg, k.rightLeg];
     [this.kGloveL, this.kGloveR] = [k.gloveL, k.gloveR];
     this.keeperGroup.add(k.root);
-    loadAthlete('/models/ronaldo.glb', this.keeperGroup, k, 1, -0.96).then((f) => this.poses.push(f)).catch(console.error);
+    loadAthlete('/models/keeper.glb', this.keeperGroup, k, 1, -0.96).then((f) => this.poses.push(f)).catch(console.error);
     this.keeperGroup.position.set(0, 0.96, FIELD.KEEPER_Z);
     this.scene.add(this.keeperGroup);
   }

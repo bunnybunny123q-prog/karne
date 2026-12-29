@@ -384,7 +384,7 @@ export function simulatePenaltyShot(
     spin: clamp(rawShot.spin, -1.0, 1.0),
   };
   const keeper: KeeperInput = {
-    diveX: clamp(rawKeeper.diveX, -3.55, 3.55),
+    diveX: clamp(rawKeeper.diveX, -1.78, 1.78),
     diveY: clamp(rawKeeper.diveY, 0.2, 2.35),
   };
 

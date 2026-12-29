@@ -166,7 +166,7 @@ export class GestureInput {
     const p = this.callbacks.projectToGoal(clientX, clientY);
     if (!p) return null;
     return {
-      diveX: Number(clamp(p.x, -3.55, 3.55).toFixed(2)),
+      diveX: Number(clamp(p.x, -1.78, 1.78).toFixed(2)),
       diveY: Number(clamp(p.y, 0.22, 2.32).toFixed(2)),
     };
   }
@@ -199,8 +199,8 @@ export class GestureInput {
     const ratioX = dx / Math.max(40, -dy);
     const projectedEnd = this.callbacks.projectToGoal(end.x, end.y);
     const rawGoalX = projectedEnd
-      ? projectedEnd.x * 0.62 + ratioX * 3.1 * 0.38
-      : ratioX * 3.4;
+      ? projectedEnd.x * 0.62 + ratioX * 1.55 * 0.38
+      : ratioX * 1.7;
 
     // Height driven smoothly by swipe vertical reach relative to screen + slight projection blend
     const verticalNorm = clamp(-dy / (rect.height * 0.48), 0.05, 1.35);

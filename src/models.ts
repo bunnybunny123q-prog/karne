@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { autoRig } from './autorig.js';
 import { FIELD } from '../shared/constants.js';
 import type { createPlayer } from './player.js';
 
@@ -9,7 +10,8 @@ const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion();
 
 /** Zastępuje proceduralnego zawodnika modelem GLB i zwraca funkcję przenoszącą ruch na kości. */
 export async function loadAthlete(url: string, group: THREE.Group, rig: Rig, face: 1 | -1, footY: number) {
-  const model = (await loader.loadAsync(url)).scene;
+  let model: THREE.Object3D = (await loader.loadAsync(url)).scene;
+  if (!model.getObjectByProperty('isBone', true)) model = autoRig(model);
   const bones: THREE.Object3D[] = [];
   model.traverse((o) => {
     if ((o as THREE.Bone).isBone) bones.push(o);
@@ -72,7 +74,7 @@ export async function loadGoal(scene: THREE.Scene, old: THREE.Object3D[]) {
   turn.rotation.y = Math.PI / 2; // słupki w stronę boiska
   goal.add(turn);
   const box = new THREE.Box3().setFromObject(goal), size = box.getSize(v()), mid = box.getCenter(v());
-  goal.scale.set(FIELD.GOAL_WIDTH / size.x, FIELD.GOAL_HEIGHT / size.y, FIELD.GOAL_DEPTH / size.z);
+  goal.scale.setScalar(FIELD.GOAL_HEIGHT / size.y); // jedna skala = oryginalne proporcje
   goal.position.set(-mid.x * goal.scale.x, -box.min.y * goal.scale.y, -box.max.z * goal.scale.z);
   old.forEach((o) => (o.visible = false));
   scene.add(goal);

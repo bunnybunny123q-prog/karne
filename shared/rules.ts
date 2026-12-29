@@ -106,12 +106,12 @@ export function applyKickResult(
 }
 
 export function generateRandomShot(): ShotInput {
-  const targetX = (Math.random() * 2 - 1) * 3.1;
+  const targetX = (Math.random() * 2 - 1) * 1.55;
   const targetY = 0.45 + Math.random() * 1.7;
   const power = 0.48 + Math.random() * 0.34;
   const spin = (Math.random() * 2 - 1) * 0.45;
   return {
-    targetX: Number(clamp(targetX, -3.5, 3.5).toFixed(2)),
+    targetX: Number(clamp(targetX, -1.75, 1.75).toFixed(2)),
     targetY: Number(clamp(targetY, 0.35, 2.35).toFixed(2)),
     power: Number(power.toFixed(2)),
     spin: Number(spin.toFixed(2)),
@@ -124,7 +124,7 @@ export function generateRandomKeeperDive(): KeeperInput {
   const diveX = base + (Math.random() - 0.5) * 0.6;
   const diveY = 0.55 + Math.random() * 1.35;
   return {
-    diveX: Number(clamp(diveX, -3.3, 3.3).toFixed(2)),
+    diveX: Number(clamp(diveX, -1.65, 1.65).toFixed(2)),
     diveY: Number(clamp(diveY, 0.35, 2.2).toFixed(2)),
   };
 }
@@ -185,7 +185,7 @@ export function generateAIKeeperDive(difficulty: Difficulty, incomingShot: ShotI
     // Mostly random guess, occasionally gets direction right
     if (Math.random() < 0.28) {
       return {
-        diveX: clamp(incomingShot.targetX * 0.72 + (Math.random() - 0.5) * 1.1, -3.2, 3.2),
+        diveX: clamp(incomingShot.targetX * 0.72 + (Math.random() - 0.5) * 0.55, -1.6, 1.6),
         diveY: clamp(incomingShot.targetY * 0.8 + (Math.random() - 0.5) * 0.8, 0.35, 2.0),
       };
     }
@@ -195,7 +195,7 @@ export function generateAIKeeperDive(difficulty: Difficulty, incomingShot: ShotI
   if (difficulty === 'medium') {
     if (Math.random() < 0.48) {
       return {
-        diveX: clamp(incomingShot.targetX + (Math.random() - 0.5) * 1.05, -3.3, 3.3),
+        diveX: clamp(incomingShot.targetX + (Math.random() - 0.5) * 0.52, -1.65, 1.65),
         diveY: clamp(incomingShot.targetY + (Math.random() - 0.5) * 0.75, 0.35, 2.15),
       };
     }
@@ -205,13 +205,13 @@ export function generateAIKeeperDive(difficulty: Difficulty, incomingShot: ShotI
   // Hard: strong anticipation, still beatable by corners & curves
   if (Math.random() < 0.68) {
     return {
-      diveX: clamp(incomingShot.targetX + (Math.random() - 0.5) * 0.75, -3.45, 3.45),
+      diveX: clamp(incomingShot.targetX + (Math.random() - 0.5) * 0.38, -1.72, 1.72),
       diveY: clamp(incomingShot.targetY + (Math.random() - 0.5) * 0.55, 0.35, 2.25),
     };
   }
   const wrongSide = incomingShot.targetX >= 0 ? -1 : 1;
   return {
-    diveX: clamp(wrongSide * (1.5 + Math.random() * 1.5), -3.3, 3.3),
+    diveX: clamp(wrongSide * (0.75 + Math.random() * 0.75), -1.65, 1.65),
     diveY: clamp(0.6 + Math.random() * 1.2, 0.35, 2.1),
   };
 }

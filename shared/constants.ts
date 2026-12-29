@@ -1,8 +1,8 @@
 export const FIELD = {
-  GOAL_WIDTH: 7.32,
-  GOAL_HALF_WIDTH: 3.66,
+  GOAL_WIDTH: 3.66,
+  GOAL_HALF_WIDTH: 1.83,
   GOAL_HEIGHT: 2.44,
-  GOAL_DEPTH: 2.2,
+  GOAL_DEPTH: 1.36,
   POST_RADIUS: 0.06,
   PENALTY_SPOT_Z: 11.0,
   BALL_RADIUS: 0.11,
@@ -299,7 +299,7 @@ export function sanitizeKeeperInput(raw: unknown): KeeperInput | null {
     return null;
   }
   return {
-    diveX: clamp(diveX, -3.55, 3.55),
+    diveX: clamp(diveX, -1.78, 1.78),
     diveY: clamp(diveY, 0.2, 2.35),
   };
 }
